@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><title>Class Clash Live</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&display=swap">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07080d;font-family:Outfit,system-ui,sans-serif}
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 14px max(12px,2.5vh);background:linear-gradient(rgba(7,8,13,0) 62%,#07080d 82%),url(images/cover.png) center top/contain no-repeat #07080d}#cover[hidden]{display:none}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+button{font:600 clamp(1.05rem,2.6vw,1.5rem) Outfit,system-ui,sans-serif;color:#fff;border:0;border-radius:99px;min-height:52px;padding:.55em 1.5em;cursor:pointer;background:linear-gradient(100deg,#e8116f,#f4511e);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.5)}
+button.two{background:rgba(20,18,60,.82);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.5)}button:hover{filter:brightness(1.12)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+@media(max-width:520px){.row,button{width:100%}#cover{background:linear-gradient(rgba(7,8,13,0) 70%,rgba(7,8,13,.6)),url(images/cover.png) center top/contain no-repeat #07080d}}
+</style></head><body><div id="cover"><div class="row"><button id="host">Play on this screen</button><button id="join" class="two">Join with a code</button></div></div>
+<script>
+'use strict';
+// The game inside a blog post. The big screen is drawn at laptop size and scaled to the post, so nothing is cut off.
+let f = null, big = false;
+const fit = () => { if (!f) return; const k = big && innerWidth >= 520 ? Math.min(1, innerWidth / 1180) : 1; f.style.width = innerWidth / k + 'px'; f.style.height = innerHeight / k + 'px'; f.style.transform = `scale(${k})`; };
+const go = (page, b) => { big = b; f = document.createElement('iframe'); f.title = 'Class Clash Live'; f.allow = 'autoplay; fullscreen; clipboard-write; screen-wake-lock'; f.src = page; document.body.append(f); fit(); f.onload = () => { document.querySelector('#cover').hidden = true; f.focus(); }; };
+document.querySelector('#host').onclick = () => go('host.html', true); document.querySelector('#join').onclick = () => go('index.html', false); addEventListener('resize', fit);
+</script></body></html>
