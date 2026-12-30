@@ -897,7 +897,7 @@ function find(text) {
   if (/^\s*[[{]/.test(T)) try { qs = fromJson(JSON.parse(T)); } catch { /* not JSON */ }
   if (!qs?.length && /\{[^{}]*[=~][^{}]*\}|\{\s*(?:T|F|TRUE|FALSE)\s*\}/i.test(T)) qs = gift(bareT);
   if (!qs?.length) { // already written the way this game writes it?
-    const named = new Map(T.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).map(b => [b[0]?.replace(/^#\s*/, ''), b.map(l => l.match(TOK)?.[1]).find(Boolean)])), own = parse(bareT), blocks = bareT.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).filter(b => b.length > 1), pts = blocks.flatMap(b => b.slice(1)); if (own.out.length && !T.includes('\t') && pts.filter(l => /\s[-–=|:,]\s*\d{1,3}$/.test(l)).length > pts.length * .8 && !blocks.some(b => NUM.test(b[1]) || LET.test(b[1]))) return done(own.out.map(q => ({ ...q, f: named.get(q.q), own: true })), '');
+    const named = new Map(T.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).map(b => [b[0]?.replace(/^#\s*/, ''), b.map(l => l.match(TOK)?.[1]).find(Boolean)])), own = parse(bareT), blocks = bareT.split(/\n\s*\n/).map(b => b.split('\n').map(l => l.trim()).filter(Boolean)).filter(b => b.length > 1), pts = blocks.flatMap(b => b.slice(1)); if (own.out.length && !T.includes('\t') && pts.filter(l => /\s[-–=|:,]\s*\d{1,3}$/.test(l)).length > pts.length * .8 && !blocks.some(b => NUM.test(b[1]) || LET.test(b[1])) && !blocks.some(b => b.slice(1).some(l => /^[(（]?\d{1,3}[.)、．]\s+\S/.test(l)))) return done(own.out.map(q => ({ ...q, f: named.get(q.q), own: true })), '');
   }
   if (!qs?.length) { // tables become rows; the writing around them is read as lines
     const tab = full.filter(l => l.includes('\t')).length;
