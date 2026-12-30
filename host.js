@@ -454,6 +454,14 @@ function step() {
   if (S.phase === 'scores') return host('next');
 }
 setTimeout(() => { Wipe.warm(); Opening.warm(); }, 250);
+// The first time a browser draws the lobby's glow, glass and shadows it needs a moment to prepare them. A nearly invisible lobby, shown for a few frames while the page is still, gets that done early.
+function warmLobby() {
+  if (document.hidden || page === 'game' || shell === 'lobby' || $('.prewarm')) return; const e = document.createElement('div'), men = Array.from({ length: 2 }, () => `<span class="person">${face(randomAvatar())}Player</span>`).join('');
+  e.className = 'prewarm'; e.inert = true; e.setAttribute('aria-hidden', 'true'); const wing = i => `<div class="wing w${i}"><div class="grp" style="--c:var(--t${i})"><h3><span>Team</span><span>2</span></h3><div class="people">${men}</div></div></div>`;
+  e.innerHTML = `<div class="fit">${hdr(gameTools())}<div class="lobby"><section class="join"><h2>Scan to join</h2><div class="qrbox"><div class="qr"><svg viewBox="0 0 9 9"><path d="M1 1h3v3H1zM5 5h3v3H5z"/></svg></div></div><div class="disc"><span>Game code</span><b class="code">000000</b></div></section><div class="wings">${wing(0)}${wing(1)}</div></div><section class="glass dockbar"><div class="say grow">Ready</div><span class="go">Start</span></section></div>`;
+  document.body.append(e); let n = 0; const next = () => { if (++n > 5) e.remove(); else requestAnimationFrame(next); }; requestAnimationFrame(next);
+}
+setTimeout(warmLobby, 900);
 es.onerror = () => toast('The connection to the game stopped. Reload this page.');
 
 $('#mix').addEventListener('click', click); $('#mix').addEventListener('input', e => { const k = e.target.dataset.v; if (!k) return; cfg[k] = +e.target.value; e.target.style.setProperty('--v', cfg[k] + '%'); e.target.closest('label').querySelector('output').textContent = cfg[k]; if (cfg.mute) mute(); ls.set('cfg', cfg); setSound(); if (k === 'fx') { clearTimeout(st2); st2 = setTimeout(() => Sound.play('reveal'), 180); } }); let st2;
