@@ -37,16 +37,26 @@ void main(){vec2 u=(gl_FragCoord.xy-.5*R)/R.y*2./max(1.,R.x/R.y*.62);float r=len
   const PAL = [[[.08, .85, .62], [.12, .5, 1], [.75, 1, .92]], [[.62, .2, 1], [.1, .62, 1], [1, .82, .35]], [[1, .13, .2], [1, .5, .06], [1, .9, .5]]], DUEL = [[1, .28, .12], [.14, .48, 1], [1, .85, .5]], FIRE = [[1, .13, .02], [1, .5, .06], [1, .9, .5]];
   const GOLD = [[1, .6, .07], [1, .22, .04], [1, .92, .55]], HON = { say: [[.75, .1, .2], [.3, .05, .35], [1, .75, .45]], p3: [[1, .42, .14], [.6, .13, .06], [1, .78, .55]], p2: [[.5, .66, 1], [.26, .32, .62], [.95, .98, 1]], tease: [[.5, .05, .1], [.18, .02, .16], [1, .5, .3]], crown: GOLD };
   let gl, cv, U = {}, run = null, raf = 0, scale = 1, failed = false;
-  function setup() {
-    if (gl || failed) return !!gl; cv = document.createElement('canvas'); cv.className = 'opn'; cv.setAttribute('aria-hidden', 'true');
+  // The graphics chip needs up to a second to prepare the effect. warm() does that in the background, long before it is needed, so nothing freezes.
+  let made = null;
+  function begin() {
+    if (gl || failed || made) return; cv = document.createElement('canvas'); cv.className = 'opn'; cv.setAttribute('aria-hidden', 'true');
     try {
-      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw 0; const P = gl.createProgram();
-      for (const [k, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(P, o); }
-      gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' }); if (!g) throw 0; const P = g.createProgram(), parts = [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, FS]].map(([k, s]) => { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); g.attachShader(P, o); return o; });
+      g.linkProgram(P); made = { g, P, parts, ext: g.getExtension('KHR_parallel_shader_compile') };
+    } catch (e) { if (e) console.warn('The opening uses its simple version.', e.message ?? ''); failed = true; }
+  }
+  function setup() {
+    if (gl || failed) return !!gl; begin(); if (!made) return false; const { g, P, parts } = made; made = null;
+    try {
+      if (!g.getProgramParameter(P, g.LINK_STATUS)) throw new Error(parts.map(o => g.getShaderInfoLog(o)).join(' ') || g.getProgramInfoLog(P) || 'The graphics stopped.'); gl = g; gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
       for (const n of ['R', 't', 'hit', 'out_', 'beat', 'seed', 'S', 'A', 'B', 'C']) U[n] = gl.getUniformLocation(P, n);
       cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; cv.remove(); });
-    } catch (e) { if (e) console.warn('The opening uses its simple version.', e.message ?? ''); gl = null; failed = true; }
+    } catch (e) { console.warn('The opening uses its simple version.', e.message ?? ''); gl = null; failed = true; }
     return !!gl;
+  }
+  function warm() {
+    if (gl || failed || made) return; begin(); const look = () => { if (!made) return; if (made.ext && !made.g.getProgramParameter(made.P, made.ext.COMPLETION_STATUS_KHR)) return void setTimeout(look, 60); if (made.ext && setup()) { cv.width = 16; cv.height = 9; gl.viewport(0, 0, 16, 9); gl.uniform2f(U.R, 16, 9); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); } }; look();
   }
   function size() { const phone = document.documentElement.classList.contains('isphone'), w = Math.min(phone ? 420 : 1100, innerWidth) * scale; cv.width = Math.max(160, Math.round(w)); cv.height = Math.max(90, Math.round(w * innerHeight / innerWidth)); gl.viewport(0, 0, cv.width, cv.height); }
   function paint(t, out) {
@@ -83,5 +93,5 @@ void main(){vec2 u=(gl_FragCoord.xy-.5*R)/R.y*2./max(1.,R.x/R.y*.62);float r=len
   function leave() { if (!run) return false; if (!gl || calm.matches || document.hidden) { stop(); return true; } run.timers.forEach(clearTimeout); run.leaving = performance.now(); cv.classList.add('front'); document.body.classList.remove('opening'); if (!raf) raf = requestAnimationFrame(frame); return true; }
   addEventListener('resize', () => { if (run && gl) size(); });
   const words = s => s.split(' ').map((w, i) => `<i style="--i:${i}">${w}</i>`).join(' ');
-  return { start, plan, podium, leave, stop, words, SCENES, state: () => ({ on: !!run, scene: run && SCENES[run.scene], gl: !!gl, scale, frames: run?.n ?? 0 }) };
+  return { start, warm, plan, podium, leave, stop, words, SCENES, state: () => ({ on: !!run, scene: run && SCENES[run.scene], gl: !!gl, scale, frames: run?.n ?? 0 }) };
 })();

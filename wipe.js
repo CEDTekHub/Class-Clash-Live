@@ -18,15 +18,26 @@ vec4 curtain(vec2 p,float a){float c0=k<1.?1.-pow(1.-min(1.,k*1.15),2.5):1.-pow(
  float hem=smoothstep(.055,.05,p.y+.012*s);c=mix(c,mix(vec3(.5,.24,.02),vec3(1.,.82,.35),s)*(.8+.3*step(.5,fract(fo*8.))),hem);float tr=smoothstep(.022,.017,abs(d-.012));c=mix(c,vec3(1.,.8,.35)*(.6+.5*sin(p.y*160.)),tr*.9);float al=smoothstep(0.,.004,d);return vec4(c*al,al);}
 void main(){vec2 p=gl_FragCoord.xy/R;float a=R.x/R.y;vec4 c=S==0?lava(p,a):S==1?slash(p,a):S==2?gates(p,a):curtain(p,a);c=clamp(c,0.,1.);gl_FragColor=vec4(min(c.rgb,vec3(c.a)),c.a);}`;
   let gl, cv, U = {}, failed = false, run = null, raf = 0;
-  function setup() {
-    if (gl || failed) return !!gl; cv = document.createElement('canvas'); cv.className = 'wipe'; cv.setAttribute('aria-hidden', 'true');
+  // The graphics chip needs up to a second to prepare the effect. warm() does that in the background, long before it is needed, so nothing freezes.
+  let made = null;
+  function begin() {
+    if (gl || failed || made) return; cv = document.createElement('canvas'); cv.className = 'wipe'; cv.setAttribute('aria-hidden', 'true');
     try {
-      gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) throw 0; const P = gl.createProgram();
-      for (const [k, s] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(P, o); }
-      gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ['R', 't', 'k', 'S']) U[n] = gl.getUniformLocation(P, n); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; end(); });
-    } catch (e) { if (e) console.warn('Screen changes use their simple version.', e.message ?? ''); gl = null; failed = true; }
+      const g = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); if (!g) throw 0; const P = g.createProgram(), parts = [[g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [g.FRAGMENT_SHADER, FS]].map(([k, s]) => { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); g.attachShader(P, o); return o; });
+      g.linkProgram(P); made = { g, P, parts, ext: g.getExtension('KHR_parallel_shader_compile') };
+    } catch (e) { if (e) console.warn('Screen changes use their simple version.', e.message ?? ''); failed = true; }
+  }
+  function setup() {
+    if (gl || failed) return !!gl; begin(); if (!made) return false; const { g, P, parts } = made; made = null;
+    try {
+      if (!g.getProgramParameter(P, g.LINK_STATUS)) throw new Error(parts.map(o => g.getShaderInfoLog(o)).join(' ') || g.getProgramInfoLog(P) || 'The graphics stopped.'); gl = g; gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      for (const n of ['R', 't', 'k', 'S']) U[n] = gl.getUniformLocation(P, n);
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; failed = true; end(); });
+    } catch (e) { console.warn('Screen changes use their simple version.', e.message ?? ''); gl = null; failed = true; }
     return !!gl;
+  }
+  function warm() {
+    if (gl || failed || made) return; begin(); const look = () => { if (!made) return; if (made.ext && !made.g.getProgramParameter(made.P, made.ext.COMPLETION_STATUS_KHR)) return void setTimeout(look, 60); if (made.ext && setup()) { cv.width = 16; cv.height = 9; gl.viewport(0, 0, 16, 9); gl.uniform2f(U.R, 16, 9); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.flush(); } }; look();
   }
   // A still copy of the screen that is leaving, with the world behind it.
   function copy() {
@@ -51,5 +62,5 @@ void main(){vec2 p=gl_FragCoord.xy/R;float a=R.x/R.y;vec4 c=S==0?lava(p,a):S==1?
     g.style.clipPath = `polygon(0 0,${P.join(',')},0 100%)`; r.style.clipPath = `polygon(100% 0,${P.join(',')},100% 100%)`; Fx.line(J.map(p => [p[0] / 100 * innerWidth, p[1] / 100 * innerHeight])); Fx.shake(true);
     for (const [e, d] of [[g, -1], [r, 1]]) e.animate([{ transform: 'none' }, { transform: `translateX(${d * .8}vw)`, offset: .2, easing: 'cubic-bezier(.6,0,.9,.4)' }, { transform: `translate(${d * 62}vw,14vh) rotate(${d * 13}deg)` }], { duration: secs * 1000, fill: 'forwards' });
   }
-  return { go, end, kinds: Object.keys(SECS), busy: () => !!run, _still(kind, k) { setup(); cv.width = Math.min(1100, innerWidth); cv.height = Math.round(cv.width * innerHeight / innerWidth); gl.viewport(0, 0, cv.width, cv.height); document.body.append(cv); draw(kind, k, 3 + k); } };
+  return { go, warm, end, kinds: Object.keys(SECS), busy: () => !!run, _still(kind, k) { setup(); cv.width = Math.min(1100, innerWidth); cv.height = Math.round(cv.width * innerHeight / innerWidth); gl.viewport(0, 0, cv.width, cv.height); document.body.append(cv); draw(kind, k, 3 + k); } };
 })();

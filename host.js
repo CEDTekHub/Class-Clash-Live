@@ -453,6 +453,7 @@ function step() {
   if (S.phase === 'reveal') return S.q.a.some(a => !a.shown) ? suspense() : host('scores');
   if (S.phase === 'scores') return host('next');
 }
+setTimeout(() => { Wipe.warm(); Opening.warm(); }, 250);
 es.onerror = () => toast('The connection to the game stopped. Reload this page.');
 
 $('#mix').addEventListener('click', click); $('#mix').addEventListener('input', e => { const k = e.target.dataset.v; if (!k) return; cfg[k] = +e.target.value; e.target.style.setProperty('--v', cfg[k] + '%'); e.target.closest('label').querySelector('output').textContent = cfg[k]; if (cfg.mute) mute(); ls.set('cfg', cfg); setSound(); if (k === 'fx') { clearTimeout(st2); st2 = setTimeout(() => Sound.play('reveal'), 180); } }); let st2;

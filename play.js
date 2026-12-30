@@ -99,6 +99,7 @@ function draw() {
   if (S.duel && S.duel.me < 0 && (S.phase === 'ask' || S.phase === 'ready')) return crowd();
   if (S.phase === 'ask') { Opening.leave(); return ask(); }
   const id = S.phase + S.r + (S.duel?.p.map(d => d.total) ?? '') + S.me.score + S.me.rank + S.me.last; if (shell === id) { if (S.phase === 'lobby') crew(); return; } shell = id;
+  if (S.phase === 'lobby' || S.phase === 'scores') Opening.warm();
   if (S.phase === 'lobby') mid(`${face(S.me.avatar)}<h1>You’re in, ${esc(S.me.name)}!</h1><p>Watch the big screen. The game starts soon.</p><div class="crew" id="crew"></div>`, SIGN), crew();
   else if (S.phase === 'ready') opening();
   else if (S.phase === 'reveal' && S.duel) { const [a, b] = S.duel.p, w = a.total === b.total ? null : a.total > b.total ? a : b; mid(`${face((w ?? a).avatar)}<h1>${w ? `${esc(w.name)} wins the showdown!` : 'It’s a tie!'}</h1><p>${a.total} to ${b.total}. Watch the big screen.</p>`); }
