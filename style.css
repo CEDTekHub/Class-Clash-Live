@@ -485,7 +485,7 @@ a.btn{display:grid;place-items:center;min-height:max(44px,2.7rem);padding:.4rem 
 
 /* the web edition */
 #netchip{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;margin:0;max-width:92vw;padding:.7rem 1.2rem;border-radius:99px;background:rgba(14,12,44,.94);box-shadow:var(--rim),0 10px 30px rgba(0,0,0,.5);color:#fff;font-size:1rem;text-align:center}
-.isphone a.btn.tohost{min-height:48px;width:100%}.addr{display:inline-block;white-space:nowrap;}@media(min-width:960px) and (max-width:1140px){.addr{font-size:.8em}}.disc .code{letter-spacing:.03em}
+.isphone a.btn.tohost{min-height:48px;width:100%}.addr{display:inline-block;white-space:nowrap;}@media(min-width:960px) and (max-width:1140px){.orgo b.addr{font-size:clamp(.8rem,1.56vw,1.1rem)!important}}.disc .code{letter-spacing:.03em}
 @media(min-width:1000px){.disc .code{font-size:clamp(2rem,3.05vw,4rem)!important}.disc{padding-inline:1.6rem}}
 @media(max-width:480px){body:not(.isphone) .top .brand>div{display:none}}
 @media(max-height:640px) and (max-aspect-ratio:1/1){.isphone [data-f=code] .lockup{--h:13vh;flex-direction:row}.isphone [data-f=code] .lockup .emblem .logo{width:calc(var(--h)*1.2)!important;height:calc(var(--h)*1.2)!important}.isphone [data-f=code] .big-in,.isphone [data-f=code] .go{min-height:3rem}}
