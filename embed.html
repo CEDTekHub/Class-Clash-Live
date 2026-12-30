@@ -14,6 +14,7 @@ iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
 // The game inside a blog post. The big screen is drawn at laptop size and scaled to the post, so nothing is cut off.
 let f = null, big = false;
 const fit = () => { if (!f) return; const k = big && innerWidth >= 520 ? Math.min(1, innerWidth / 1180) : 1; f.style.width = innerWidth / k + 'px'; f.style.height = innerHeight / k + 'px'; f.style.transform = `scale(${k})`; };
-const go = (page, b) => { big = b; f = document.createElement('iframe'); f.title = 'Class Clash Live'; f.allow = 'autoplay; fullscreen; clipboard-write; screen-wake-lock'; f.src = page; document.body.append(f); fit(); f.onload = () => { document.querySelector('#cover').hidden = true; f.focus(); }; };
+// On a phone it opens in its own tab, where there is room to play.
+const go = (page, b) => { if (innerWidth < 520) return void window.open(page, '_blank'); big = b; f = document.createElement('iframe'); f.title = 'Class Clash Live'; f.allow = 'autoplay; fullscreen; clipboard-write; screen-wake-lock'; f.src = page; document.body.append(f); fit(); f.onload = () => { document.querySelector('#cover').hidden = true; f.focus(); }; };
 document.querySelector('#host').onclick = () => go('host.html', true); document.querySelector('#join').onclick = () => go('index.html', false); addEventListener('resize', fit);
 </script></body></html>
